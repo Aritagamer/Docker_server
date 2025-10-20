@@ -1,0 +1,14 @@
+FROM python:3.11-slim
+
+# Instalar dependencias del sistema necesarias para scapy
+RUN apt-get update && apt-get install -y \
+    libpcap-dev \
+    tcpdump \
+    iproute2
+
+RUN echo "Libreria hecha"
+
+
+
+RUN pip install scapy
+WORKDIR /app

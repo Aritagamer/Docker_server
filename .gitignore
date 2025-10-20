@@ -1,0 +1,7 @@
+# Ignorar archivos del contenedor de Pihole
+etc-pihole/
+pyDHCP/dhcp/
+versioning/
+#Todos los archivos que terminen en .leases dentro de la carpeta dhcp
+*.leases
+*.leases~
