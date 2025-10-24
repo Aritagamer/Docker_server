@@ -12,6 +12,9 @@ RUN echo "Libreria hecha"
 RUN pip install scapy
 WORKDIR /app
 
+COPY ./pyDHCP/server.py /app/server.py
+CMD ["python", "/app/server.py"]
+
 
 
 

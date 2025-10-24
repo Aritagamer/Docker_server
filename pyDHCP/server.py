@@ -3,6 +3,7 @@ import random
 import time
 import os
 import signal
+import json
 
 # ======================================================
 # Configuración base
@@ -147,6 +148,9 @@ def handle_dhcp(pkt, sock):
             leases[mac] = {"ip": offered_ip, "lease_end": time.time() + particulars[net]["LEASE_TIME"], "network": net}
             print(f"🔍 DHCPDISCOVER {mac} → ofreciendo {offered_ip} en red {net}")
             send_offer(pkt, offered_ip, sock)
+            f = open(f"./dhcp/leases", "w")
+            f.write(json.dumps(leases, indent=4))
+            f.close()
 
         elif msg_type == 3:  # REQUEST
             requested_ip = search_option(pkt[DHCP].options, "requested_addr") or pkt[BOOTP].ciaddr
@@ -170,6 +174,8 @@ def asign_net():
     global neted_macs
     networks = []
     for filename in os.listdir("./dhcp/"):
+        if not filename.isdigit():
+            continue
         if filename not in particulars:
             particulars[filename] = {
                 "SERVER_IP": f"192.168.{filename}.1",
@@ -187,6 +193,7 @@ def asign_net():
                 if not mac or mac.startswith("#"):
                     continue
                 networks.append({"mac": mac, "net": filename})
+            f.close()
     neted_macs = networks.copy()
 
 # ======================================================

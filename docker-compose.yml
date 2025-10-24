@@ -77,6 +77,21 @@ services:
     volumes:
       - ./pyDHCP:/app
 
+  mac_manager:
+    build:
+      context: .
+      dockerfile: Dockerfile.http
+    container_name: mac_manager
+    networks:   # necesario para obtener IPs LAN reales
+      - net_bridge
+    restart: unless-stopped
+    volumes:
+      - ./change_dhcp:/app/web/
+      - ./pyDHCP/dhcp:/app/data/
+    ports:
+      - "8081:8081"
+
+
 networks:
   net_bridge:
     driver: bridge

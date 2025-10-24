@@ -2,12 +2,15 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN mkdir web
+RUN mkdir data
 
-COPY backend ./backend
-COPY front ./front
+RUN ls -1a
+
+COPY ./change_dhcp/ ./web/
+
+RUN pip install --no-cache-dir -r ./web/requirements.txt
+
+CMD ["python", "./web/app.py"]
 
 EXPOSE 8081
-
-CMD ["python", "backend/app.py"]
