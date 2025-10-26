@@ -4,7 +4,7 @@ import time
 import os
 import signal
 import json
-
+import threading
 # ======================================================
 # Configuración base
 # ======================================================
@@ -78,7 +78,7 @@ def send_offer(pkt, offered_ip, sock):
         ("domain", net["DOMAIN_NAME"]),
         "end"
     ])
-    sendp(ether/ip/udp/bootp/dhcp, iface=conf.iface, socket=sock, verbose=False)
+    sendp(ether/ip/udp/bootp/dhcp, iface=conf.iface, socket=sock, verbose=False, iface_hint=False)
     print(f"🟡 Oferta {offered_ip} → {mac} subred {net_id} gateway {net['GATEWAY_IP']}")
 
 def send_ack(pkt, offered_ip, sock):
@@ -104,7 +104,7 @@ def send_ack(pkt, offered_ip, sock):
         ("domain", net["DOMAIN_NAME"]),
         "end"
     ])
-    sendp(ether/ip/udp/bootp/dhcp, iface=conf.iface, socket=sock, verbose=False)
+    sendp(ether/ip/udp/bootp/dhcp, iface=conf.iface, socket=sock, verbose=False, iface_hint=False)
     print(f"🟢 DHCPACK {offered_ip} → {mac} subred {net_id} xid:{xid}")
 
 def send_nak(pkt, sock):
@@ -122,7 +122,7 @@ def send_nak(pkt, sock):
     udp = UDP(sport=67, dport=68)
     bootp = BOOTP(op=2, xid=pkt[BOOTP].xid, chaddr=mac)
     dhcp = DHCP(options=[("message-type", "nak"), ("server_id", server_ip), "end"])
-    sendp(ether/ip/udp/bootp/dhcp, iface=conf.iface, socket=sock, verbose=False)
+    sendp(ether/ip/udp/bootp/dhcp, iface=conf.iface, socket=sock, verbose=False, iface_hint=False)
     print(f"🔴 DHCPNAK enviado a {mac} (server_id={server_ip})")
 
 # ======================================================
@@ -196,22 +196,49 @@ def asign_net():
             f.close()
     neted_macs = networks.copy()
 
+def load_leases():
+    global leases
+    path = "./dhcp/leases"
+    if os.path.exists(path):
+        try:
+            with open(path, "r") as f:
+                leases = json.load(f)
+            print(f"💾 {len(leases)} leases restaurados")
+        except (json.JSONDecodeError, IOError):
+            print("⚠️ No se pudieron cargar los leases previos, iniciando limpio.")
+            leases = {}
+    else:
+        leases = {}
+
+def get_packets():
+    sock = conf.L2socket(iface=conf.iface)  # socket persistente
+    while running:
+        sniff(filter="udp and (port 67 or 68)", prn=lambda p: handle_dhcp(p, sock), store=False, count=1)
+
+    sock.close()
 # ======================================================
 # Main
 # ======================================================
 
 def main():
     print(f"🚀 Servidor DHCP iniciado en interfaz {conf.iface}")
-    sock = conf.L2socket(iface=conf.iface)  # socket persistente
+    load_leases()
+    cleanup_leases()
+
+    
+    sniffer = threading.Thread(target=get_packets)
+    sniffer.start()
 
     while running:
         print(f"\n{'_'*30} Inicio de ciclo {'_'*30}")
         asign_net()
-        sniff(filter="udp and (port 67 or 68)", prn=lambda p: handle_dhcp(p, sock), store=False, count=1)
+        #sniff(filter="udp and (port 67 or 68)", prn=lambda p: handle_dhcp(p, sock), store=False, count=1)
         cleanup_leases()
         print(f"{'_'*30} Fin de ciclo {'_'*30}\n")
+        time.sleep(30)
 
-    sock.close()
+    
+    sniffer.join()
     print("🟥 Servidor detenido correctamente.")
 
 if __name__ == "__main__":
