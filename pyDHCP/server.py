@@ -25,7 +25,7 @@ particulars = {
         "LEASE_TIME": 60,
         "GATEWAY_IP": "192.168.100.1",
         "SUBNET_MASK": "255.255.255.0",
-        "DNS_SERVER": "8.8.8.8",
+        "DNS_SERVER": "1.1.1.1",
         "DOMAIN_NAME": "lan",
         "IP_POOL": [f"192.168.100.{i}" for i in range(10, 51)]
     }

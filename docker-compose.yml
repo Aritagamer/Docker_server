@@ -31,21 +31,6 @@ services:
     networks:
       - net_bridge
 
-  dhcp:
-    container_name: serverDHCP
-    image: networkboot/dhcpd:latest
-    restart: unless-stopped
-    networks:
-      test:
-        ipv4_address: 172.25.0.3
-    # network_mode: "host"
-    cap_add:
-      - NET_ADMIN
-    volumes:
-      - ./etc-dhcp:/etc/dhcp
-      - ./dhcp:/data
-    command: [ "enp2s0" ]
-
   pydhcp_ser:
     build:
       context: .
@@ -56,21 +41,6 @@ services:
     #  test:
     #    ipv4_address: 172.25.0.3
     network_mode: "host"
-    restart: unless-stopped
-    cap_add:
-      - NET_ADMIN
-    volumes:
-      - ./pyDHCP:/app
-
-  pydhcp_cli:
-    build:
-      context: .
-      dockerfile: Dockerfile.sDHCP
-    command: tail -f /dev/null
-    container_name: pydhcp_cli
-    networks:
-      test:
-        ipv4_address: 172.25.0.2
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -91,6 +61,42 @@ services:
     ports:
       - "8081:8081"
 
+  minecraft_bedrock:
+    image: itzg/minecraft-bedrock-server:latest
+    container_name: minecraft_bedrock
+    restart: unless-stopped
+    environment:
+      EULA: "TRUE"
+      SERVER_NAME: "KingdomCraft"
+      GAMEMODE: survival
+      DIFFICULTY: hard
+      SERVER_PORT: 19132
+      LEVEL_NAME: "KingdomWorld"
+      ONLINE_MODE: "true"
+      VIEW_DISTANCE: 32
+      TZ: "America/Mexico_City"
+    networks:
+      - exposed
+    volumes:
+      - ./MCB_data:/data
+      - ./MCB_backups:/backups
+    labels:
+      # Etiquetas para Watchtower (auto-update)
+      - "com.centurylinklabs.watchtower.enable=true"
+    ports:
+      - "19132:19132/udp"
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    environment:
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_SCHEDULE: "0 0 4 * * *" # Revisa actualizaciones cada día a las 4:00am
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
 
 networks:
   net_bridge:
@@ -104,3 +110,6 @@ networks:
       config:
         - subnet: 172.25.0.0/24
           gateway: 172.25.0.1
+
+  exposed:
+    driver: bridge
